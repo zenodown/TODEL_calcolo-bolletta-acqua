@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B365D" />
+  <meta name="description" content="Calcolatore e simulatore PWA per la bolletta acqua Sistemi Salerno al 31 dicembre 2026." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bottetta Acqua" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Calcolo bottetta acqua</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-content">
+      <div class="brand">
+        <div class="logo-drop" aria-hidden="true">💧</div>
+        <div>
+          <h1>Calcolo bottetta acqua</h1>
+          <p class="subtitle">Simulatore Sistemi Salerno • fino al 31/12/2026</p>
+        </div>
+      </div>
+      <button id="installBtn" class="btn-install" hidden>Installa App</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Input Card -->
+    <section class="card input-card">
+      <h2>Inserisci lettura contatore</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="lastReading">Lettura precedente (29/11/2026)</label>
+          <input type="number" id="lastReading" value="563" min="0" step="1" inputmode="numeric" />
+          <span class="hint">Ultima autolettura fatturata (mc)</span>
+        </div>
+
+        <div class="field highlight-field">
+          <label for="finalReading">Lettura finale stimata (mc)</label>
+          <input type="number" id="finalReading" value="578" min="0" step="1" inputmode="numeric" placeholder="es. 578" autofocus />
+          <span class="hint">Consumo calcolato: <strong id="consumptionDisplay">15 mc</strong></span>
+        </div>
+
+        <div class="field">
+          <label for="startDate">Data lettura precedente</label>
+          <input type="date" id="startDate" value="2026-11-29" />
+        </div>
+
+        <div class="field">
+          <label for="endDate">Data lettura finale</label>
+          <input type="date" id="endDate" value="2026-12-31" />
+          <span class="hint">Periodo: <strong id="daysDisplay">32 giorni</strong></span>
+        </div>
+      </div>
+
+      <div class="options-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="includePrevRounding" checked />
+          <span>Includi arrotondamento precedente (<strong>+0,20 €</strong> F.C. IVA)</span>
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="roundToEuro" />
+          <span>Arrotonda il totale all'euro</span>
+        </label>
+      </div>
+
+      <div class="quick-actions">
+        <span class="quick-label">Consumi rapidi:</span>
+        <button type="button" class="chip" data-mc="0">0 mc</button>
+        <button type="button" class="chip" data-mc="5">5 mc</button>
+        <button type="button" class="chip" data-mc="10">10 mc</button>
+        <button type="button" class="chip active" data-mc="15">15 mc</button>
+        <button type="button" class="chip" data-mc="20">20 mc</button>
+      </div>
+    </section>
+
+    <!-- Error banner -->
+    <div id="errorBox" class="error-box" hidden></div>
+
+    <!-- Result Summary Card -->
+    <section class="card result-hero" id="resultSection">
+      <div class="hero-top">
+        <div>
+          <span class="hero-label">Importo stimato da pagare</span>
+          <div class="hero-value" id="totalAmount">56,11 €</div>
+        </div>
+        <div class="hero-badges">
+          <span class="badge"><strong id="badgeMc">15</strong> mc</span>
+          <span class="badge"><strong id="badgeDays">32</strong> giorni</span>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="split-item">
+          <span class="split-title">Quota Fissa (giorni)</span>
+          <span class="split-val" id="fixedGross">2,30 €</span>
+          <span class="split-sub">IVA 10% incl.</span>
+        </div>
+        <div class="split-item">
+          <span class="split-title">Quota Variabile (mc)</span>
+          <span class="split-val" id="varGross">53,61 €</span>
+          <span class="split-sub">IVA 10% incl.</span>
+        </div>
+        <div class="split-item">
+          <span class="split-title">IVA 10% totale</span>
+          <span class="split-val" id="ivaTotal">5,08 €</span>
+          <span class="split-sub" id="imponibileSub">Imponibile 50,83 €</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detailed Breakdown Card -->
+    <section class="card">
+      <div class="card-header-flex">
+        <h2>Quadro di dettaglio voci</h2>
+        <button type="button" id="copyBtn" class="btn-secondary">Copia riepilogo</button>
+      </div>
+      <div class="table-wrap">
+        <table class="detail-table">
+          <thead>
+            <tr>
+              <th>Voce</th>
+              <th class="num">Q.tà</th>
+              <th class="num">Tariffa (€)</th>
+              <th class="num">Importo (€)</th>
+            </tr>
+          </thead>
+          <tbody id="breakdownBody"></tbody>
+        </table>
+      </div>
+      <p class="footnote">
+        Tariffe applicate: Deliberazione Commissariale EIC n. 53 del 30/10/2026 (valide per il 2026) e oneri di perequazione ARERA (UI1 0,006 €/mc, UI2 0,009 €/mc, UI3 0,0179 €/mc per ciascuno dei 3 servizi).
+      </p>
+    </section>
+
+    <!-- Formula & Fixed Params Card -->
+    <section class="card info-card">
+      <h2>Parametri tariffari integrati</h2>
+      <ul class="param-list">
+        <li><strong>Quota fissa Acquedotto:</strong> 0,065463 €/giorno (23,894134 €/anno)</li>
+        <li><strong>Scaglioni Acquedotto (pro-rata giorni):</strong> Agevolata 1,144691 €/mc (18 mc/anno) • Base 1,975516 €/mc (54 mc/anno) • 1ª Eccedenza 2,529398 €/mc</li>
+        <li><strong>Fognatura:</strong> 0,121462 €/mc &nbsp;|&nbsp; <strong>Depurazione:</strong> 0,869455 €/mc</li>
+        <li><strong>Oneri perequazione (tot. 3 servizi):</strong> 0,098700 €/mc</li>
+        <li><strong>IVA:</strong> 10% su tutte le voci idriche</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Calcolo bottetta acqua • Strumento di stima locale (funziona anche offline)</p>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
